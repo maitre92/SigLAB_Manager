@@ -168,6 +168,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/depenses', [App\Http\Controllers\Admin\FinanceController::class, 'storeExpense'])->name('expenses.store');
             Route::put('/depenses/{depense}', [App\Http\Controllers\Admin\FinanceController::class, 'updateExpense'])->name('expenses.update');
             Route::delete('/depenses/{depense}', [App\Http\Controllers\Admin\FinanceController::class, 'destroyExpense'])->name('expenses.destroy');
+            Route::get('/reliquats', [App\Http\Controllers\Admin\FinanceController::class, 'reliquats'])->name('reliquats');
             Route::get('/paiements/{paiement}/recu', [App\Http\Controllers\Admin\FinanceController::class, 'receipt'])->name('payments.receipt');
             
             // Paiements des Formateurs (Commissions)

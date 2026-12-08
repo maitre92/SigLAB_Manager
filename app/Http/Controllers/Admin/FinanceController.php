@@ -181,6 +181,64 @@ class FinanceController extends Controller
         return view('admin.finances.expenses', compact('depenses', 'categories'));
     }
 
+    public function reliquats(Request $request)
+    {
+        $paiementDates = Paiement::selectRaw('MIN(date_paiement) as d')->value('d');
+        $depenseDates = Depense::selectRaw('MIN(date_depense) as d')->value('d');
+        $firstYear = collect([$paiementDates, $depenseDates])->filter()
+            ->map(fn ($d) => (int) substr($d, 0, 4))
+            ->min() ?? now()->year;
+        $years = range(now()->year, min($firstYear, now()->year));
+
+        $year = (int) $request->input('annee', now()->year);
+        if (!in_array($year, $years, true)) {
+            $year = now()->year;
+        }
+
+        $start = "{$year}-01-01";
+        $end = "{$year}-12-31";
+
+        // Reliquat reporté des années précédentes
+        $report = Paiement::where('date_paiement', '<', $start)->sum('montant')
+            - Depense::where('date_depense', '<', $start)->sum('montant');
+
+        $recettesParMois = Paiement::whereBetween('date_paiement', [$start, $end])
+            ->get(['date_paiement', 'montant'])
+            ->groupBy(fn ($p) => (int) $p->date_paiement->format('n'))
+            ->map(fn ($items) => $items->sum('montant'));
+
+        $depensesParMois = Depense::whereBetween('date_depense', [$start, $end])
+            ->get(['date_depense', 'montant'])
+            ->groupBy(fn ($d) => (int) $d->date_depense->format('n'))
+            ->map(fn ($items) => $items->sum('montant'));
+
+        $lastMonth = $year === now()->year ? now()->month : 12;
+        $cumul = $report;
+        $lignes = collect(range(1, $lastMonth))->map(function ($m) use ($year, $recettesParMois, $depensesParMois, &$cumul) {
+            $recettes = (float) ($recettesParMois[$m] ?? 0);
+            $depenses = (float) ($depensesParMois[$m] ?? 0);
+            $reliquat = $recettes - $depenses;
+            $cumul += $reliquat;
+
+            return [
+                'mois' => \Carbon\Carbon::create($year, $m, 1)->locale('fr')->translatedFormat('F Y'),
+                'recettes' => $recettes,
+                'depenses' => $depenses,
+                'reliquat' => $reliquat,
+                'cumul' => $cumul,
+            ];
+        })->reverse()->values();
+
+        $totaux = [
+            'recettes' => $lignes->sum('recettes'),
+            'depenses' => $lignes->sum('depenses'),
+            'reliquat' => $lignes->sum('reliquat'),
+            'cumul' => $cumul,
+        ];
+
+        return view('admin.finances.reliquats', compact('lignes', 'totaux', 'report', 'years', 'year'));
+    }
+
     public function storeExpense(Request $request)
     {
         $request->validate([

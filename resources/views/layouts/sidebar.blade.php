@@ -173,6 +173,10 @@
                                 <i class="fas fa-shopping-cart"></i> <span class="nav-text">Dépenses</span>
                             </a>
                         @endif
+                        <a class="nav-link {{ request()->routeIs('admin.finances.reliquats') ? 'active' : '' }}" 
+                           style="padding-left: 40px; font-size: 13px;" href="{{ route('admin.finances.reliquats') }}">
+                            <i class="fas fa-piggy-bank"></i> <span class="nav-text">Reliquats</span>
+                        </a>
                     </div>
                 </div>
             @endif

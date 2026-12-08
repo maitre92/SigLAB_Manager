@@ -12,6 +12,7 @@ use App\Shared\Enums\UserStatus;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
+use Illuminate\Pagination\Paginator;
 use Database\Seeders\PermissionSeeder;
 use App\Models\SuiviNotification;
 
@@ -30,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // L'interface utilise Bootstrap : sans cela, la pagination Tailwind par défaut
+        // affiche des flèches SVG géantes.
+        Paginator::useBootstrapFive();
+
         // Enregistrer les gates dynamiquement pour les permissions
         Gate::define('manage-settings', function (User $user) {
             return $user->isSuperAdmin() || $user->hasPermission('manage_settings');
